@@ -1,0 +1,12 @@
+[
+  {
+    "guid": "56e9b22e-952d-4c24-b8e1-9858445a9a91",
+    "name": "Bewertungen",
+    "description": "Filme und Serien mit 0.5–5 Sternen bewerten (Detailseite und Popup nach dem Schauen). Empfehlungen als Reihe auf der Startseite, als Kachel und als Sammlung für TV-Apps. Admins sehen eine Aufräum-Liste mit den schlechtesten Titeln und ihrer Grösse.",
+    "overview": "Sterne, Empfehlungen und Aufräum-Liste",
+    "owner": "patrikaeberli",
+    "category": "General",
+    "imageUrl": "https://raw.githubusercontent.com/patrikaeberli/jellyfin-plugin-ratings/main/images/logo.png",
+    "versions": []
+  }
+]

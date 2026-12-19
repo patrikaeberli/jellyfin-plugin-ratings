@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="utf-8">
+    <title>Bewertungen</title>
+</head>
+<body>
+<div id="RatingsConfigPage" data-role="page" class="page type-interior pluginConfigurationPage" data-require="emby-input,emby-button,emby-checkbox">
+    <div data-role="content">
+        <div class="content-primary">
+            <h2 class="sectionTitle">Bewertungen</h2>
+
+            <form id="RatingsConfigForm">
+                <h3>Empfehlungen</h3>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="MinAverage">Empfehlung ab einem Schnitt über</label>
+                    <input id="MinAverage" name="MinAverage" type="number" is="emby-input" min="0" max="4.5" step="0.5" />
+                    <div class="fieldDescription">Ein Titel gilt als Empfehlung, wenn der Schnitt <b>über</b> diesem Wert liegt (Standard 3.5 → ab 4 ★).</div>
+                </div>
+
+                <div class="inputContainer">
+                    <label class="inputLabel inputLabelUnfocused" for="MinRatings">Mindestanzahl Bewertungen</label>
+                    <input id="MinRatings" name="MinRatings" type="number" is="emby-input" min="1" max="20" step="1" />
+                    <div class="fieldDescription">So viele Personen müssen einen Titel bewertet haben, bevor er empfohlen wird.</div>
+                </div>
+
+                <h3>Anzeige</h3>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="PopupEnabled" name="PopupEnabled" type="checkbox" is="emby-checkbox" />
+                        <span>Popup nach dem Film / der letzten Folge</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">Fragt nach dem Schauen nach einer Bewertung (Web-Clients).</div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="RowEnabled" name="RowEnabled" type="checkbox" is="emby-checkbox" />
+                        <span>Empfehlungsreihe (non-TV)</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">Reihe „Empfehlungen“ zuoberst auf der Startseite – Browser, Handy, LG, Samsung.</div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="TileEnabled" name="TileEnabled" type="checkbox" is="emby-checkbox" />
+                        <span>Empfehlungsbibliothek (non-TV)</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">Kachel „Empfehlungen“ unter My Media. Admins finden dort auch die Aufräum-Liste.</div>
+                </div>
+
+                <div class="checkboxContainer checkboxContainer-withDescription">
+                    <label class="emby-checkbox-label">
+                        <input id="CollectionEnabled" name="CollectionEnabled" type="checkbox" is="emby-checkbox" />
+                        <span>Empfehlungsbibliothek (TV)</span>
+                    </label>
+                    <div class="fieldDescription checkboxFieldDescription">Pflegt die Sammlung „Empfehlungen“ automatisch. Sichtbar in allen Apps, auch Android TV / Swisscom-Box / Apple TV (unter Sammlungen). Ausschalten löscht die Sammlung wieder.</div>
+                </div>
+
+                <div>
+                    <button is="emby-button" type="submit" class="raised button-submit block emby-button">
+                        <span>Speichern</span>
+                    </button>
+                </div>
+            </form>
+
+            <h3 style="margin-top:2.5em">Aufräumen – schlechteste zuerst</h3>
+            <div class="fieldDescription">Alle bewerteten Titel mit Grösse. Gelöscht wird hier nichts – nur angezeigt.</div>
+            <div id="RatingsOverview" style="margin-top:1em">Lädt…</div>
+        </div>
+    </div>
+
+    <script type="text/javascript">
+        (function () {
+            var pluginId = '56e9b22e-952d-4c24-b8e1-9858445a9a91';
+            var page = document.querySelector('#RatingsConfigPage');
+            var fields = ['MinAverage', 'MinRatings'];
+            var checks = ['PopupEnabled', 'RowEnabled', 'TileEnabled', 'CollectionEnabled'];
+
+            function loading(on) {
+                if (window.Dashboard) { on ? Dashboard.showLoadingMsg() : Dashboard.hideLoadingMsg(); }
+            }
+
+            function esc(s) {
+                return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+            }
+
+            function size(b) {
+                return !b ? '–' : b >= 1e12 ? (b / 1e12).toFixed(2) + ' TB' : (b / 1e9).toFixed(1) + ' GB';
+            }
+
+            function loadOverview() {
+                var box = page.querySelector('#RatingsOverview');
+                ApiClient.fetch({ url: ApiClient.getUrl('Ratings/Overview'), type: 'GET', dataType: 'json' }).then(function (list) {
+                    if (!list.length) { box.textContent = 'Noch keine Bewertungen.'; return; }
+                    var rows = list.map(function (x) {
+                        var color = x.Average <= 2 ? '#ff6b6b' : '#f5c518';
+                        var by = x.By.map(function (b) { return esc(b.UserName) + ' ' + b.Stars; }).join(', ');
+                        return '<tr>' +
+                            '<td style="color:' + color + ';font-weight:700;white-space:nowrap">★ ' + x.Average + '</td>' +
+                            '<td><a is="emby-linkbutton" href="#/details?id=' + x.Id + '">' + esc(x.Name) + (x.Year ? ' (' + x.Year + ')' : '') + '</a>' +
+                            '<div style="opacity:.6;font-size:.85em">' + esc(x.Type) + ' · ' + by + '</div></td>' +
+                            '<td style="text-align:right;white-space:nowrap">' + size(x.SizeBytes) + '</td></tr>';
+                    }).join('');
+                    box.innerHTML = '<table style="width:100%;border-collapse:collapse"><tbody>' + rows + '</tbody></table>';
+                }).catch(function (e) { box.textContent = 'Fehler beim Laden: ' + e; });
+            }
+
+            page.addEventListener('pageshow', function () {
+                loading(true);
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    fields.forEach(function (f) { page.querySelector('#' + f).value = config[f]; });
+                    checks.forEach(function (f) { page.querySelector('#' + f).checked = !!config[f]; });
+                    loading(false);
+                });
+                loadOverview();
+            });
+
+            page.querySelector('#RatingsConfigForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                loading(true);
+                ApiClient.getPluginConfiguration(pluginId).then(function (config) {
+                    var avg = parseFloat(page.querySelector('#MinAverage').value);
+                    var min = parseInt(page.querySelector('#MinRatings').value, 10);
+                    config.MinAverage = isNaN(avg) ? 3.5 : Math.min(4.5, Math.max(0, avg));
+                    config.MinRatings = isNaN(min) ? 1 : Math.max(1, min);
+                    checks.forEach(function (f) { config[f] = page.querySelector('#' + f).checked; });
+                    ApiClient.updatePluginConfiguration(pluginId, config).then(function (result) {
+                        loading(false);
+                        if (window.Dashboard && Dashboard.processPluginConfigurationUpdateResult) Dashboard.processPluginConfigurationUpdateResult(result);
+                    });
+                });
+                return false;
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>
