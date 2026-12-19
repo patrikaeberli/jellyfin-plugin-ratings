@@ -173,7 +173,7 @@ public class RatingsController : ControllerBase
                 return 0;
             }
 
-            if (File.Exists(path))
+            if (System.IO.File.Exists(path))
             {
                 return new FileInfo(path).Length;
             }
