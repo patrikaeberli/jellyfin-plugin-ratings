@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/patrikaeberli/jellyfin-plugin-ratings/main/images/logo.png",
     "versions": [
       {
+        "version": "1.0.1.0",
+        "changelog": "Empfehlungen: nur Titel zeigen, auf die der User Zugriff hat (Bibliothek + Altersfreigabe)",
+        "targetAbi": "12.4.0.0",
+        "sourceUrl": "https://github.com/patrikaeberli/jellyfin-plugin-ratings/releases/download/v1.0.1/ratings_1.0.1.0.zip",
+        "checksum": "1f8fbcfeb34baedbce3a4eee5b4a6b59",
+        "timestamp": "2026-12-21T22:58:29Z"
+      },
+      {
         "version": "1.0.0.0",
         "changelog": "Fix File name clash",
         "targetAbi": "12.4.0.0",
