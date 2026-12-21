@@ -58,7 +58,8 @@ public class RatingsController : ControllerBase
     public IActionResult Get(Guid itemId)
     {
         var item = _library.GetItemById(itemId);
-        if (!Recommendations.IsRateable(item))
+        var user = Guid.TryParse(UserId, out var uid) ? _users.GetUserById(uid) : null;
+        if (!Recommendations.IsRateable(item) || user == null || !item!.IsVisibleStandalone(user))
         {
             return Ok(new { Rateable = false });
         }
@@ -115,9 +116,16 @@ public class RatingsController : ControllerBase
         var me = UserId;
         var user = Guid.TryParse(me, out var uid) ? _users.GetUserById(uid) : null;
 
+        if (user == null)
+        {
+            return Ok(Array.Empty<object>());
+        }
+
         var list = _recs.All()
+            // nur Titel, die dieser User überhaupt sehen darf (Bibliothekszugriff + Altersfreigabe)
+            .Where(x => x.Item.IsVisibleStandalone(user))
             .Where(x => x.Summary.Ratings.All(r => r.UserId != me))
-            .Where(x => user == null || x.Item is not Movie || _userData.GetUserData(user, x.Item)?.Played != true)
+            .Where(x => x.Item is not Movie || _userData.GetUserData(user, x.Item)?.Played != true)
             .Take(Math.Clamp(limit, 1, 100))
             .Select(x => new
             {
